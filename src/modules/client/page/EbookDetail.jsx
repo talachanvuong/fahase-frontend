@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { Box, Typography, Grid, Button, Container, Divider, Skeleton, Stack, Alert, TextField, Card, CardContent, Avatar, Paper, Chip, CircularProgress } from "@mui/material";
+import { Box, Typography, Button, Container, Divider, Skeleton, Stack, Alert, TextField, Card, CardContent, Avatar, Paper, Chip, CircularProgress } from "@mui/material";
 import { useCart } from "../../../hook/useCart";
 import { useAuth } from "../../../hook/useAuth";
+import { useToast } from "../../../hook/useToast";
 import api from "../../../services/api";
-import { AddShoppingCart, ShoppingCartCheckout, Send, Download, CheckCircle } from "@mui/icons-material";
+import { AddShoppingCart, ShoppingCartCheckout, Send, CheckCircle } from "@mui/icons-material";
 
 const DetailSkeleton = () => (
   <Box>
@@ -60,6 +61,7 @@ export default function EbookDetail() {
   const navigate = useNavigate();
   const { addToCart } = useCart();
   const { user } = useAuth();
+  const { showToast } = useToast();
 
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -160,16 +162,49 @@ export default function EbookDetail() {
     }
   };
 
-  const handleAddToCart = () => {
-    addToCart({
-      _id: product._id,
-      title: product.title,
-      price: product.price,
-      thumbnail: `/api/blob/thumbnailPublic/${product._id}`,
-    });
+  const handleAddToCart = async () => {
+    if (!user) {
+      navigate('/login', { state: { from: `/product/${id}` } });
+      return;
+    }
+
+    try {
+      const result = await addToCart({
+        _id: product._id,
+        title: product.title,
+        price: product.price,
+        thumbnail: `/api/blob/thumbnailPublic/${product._id}`,
+      });
+
+      console.log("Add to cart result:", result);
+
+      // Hiển thị thông báo
+      if (result.success) {
+        if (result.alreadyInCart) {
+          showToast("Sản phẩm đã có trong giỏ hàng!", "info");
+        } else {
+          showToast(`Đã thêm "${product.title}" vào giỏ hàng!`, "success");
+        }
+      } else {
+        showToast(`${result.message || "Không thể thêm vào giỏ hàng"}`, "error");
+      }
+    } catch (error) {
+      console.error("Add to cart error:", error);
+      showToast("Lỗi khi thêm vào giỏ hàng", "error");
+    }
   };
 
   const handleBuyNow = () => {
+    if (!user) {
+      navigate('/login', { state: { from: `/ebook/${id}` } });
+      return;
+    }
+
+    if (!product) {
+      showToast("Không thể xác định sản phẩm", "error");
+      return;
+    }
+
     navigate("/checkout", {
       state: {
         product: {
@@ -205,9 +240,8 @@ export default function EbookDetail() {
 
   return (
     <Container maxWidth="md" sx={{ py: 3 }}>
-      {/* Thông tin sản phẩm - Layout ngang */}
+      {/* Thông tin sản phẩm */}
       <Box sx={{ display: "flex", gap: 3, mb: 3 }}>
-        {/* Ảnh sản phẩm - Cố định kích thước nhỏ */}
         <Box
           sx={{
             width: 200,
@@ -226,7 +260,6 @@ export default function EbookDetail() {
           />
         </Box>
 
-        {/* Thông tin và nút hành động */}
         <Box sx={{ flex: 1, display: "flex", flexDirection: "column" }}>
           <Typography variant="h5" fontWeight="bold" mb={1}>
             {displayName}
@@ -245,16 +278,6 @@ export default function EbookDetail() {
               <Alert severity="success" icon={<CheckCircle />} sx={{ mb: 1.5, py: 0.5 }}>
                 Bạn đã sở hữu sản phẩm này
               </Alert>
-              <Button
-                variant="contained"
-                color="success"
-                size="medium"
-                startIcon={<Download />}
-                fullWidth
-                sx={{ fontWeight: "bold" }}
-              >
-                Tải xuống ngay
-              </Button>
             </Box>
           ) : (
             <Stack spacing={1.5}>
@@ -305,7 +328,6 @@ export default function EbookDetail() {
           Đánh giá sản phẩm ({comments.length})
         </Typography>
 
-        {/* Form đánh giá */}
         {user ? (
           hasPurchased ? (
             <Paper elevation={1} sx={{ p: 2, mb: 2, borderRadius: 2, bgcolor: "grey.50" }}>
@@ -350,14 +372,16 @@ export default function EbookDetail() {
         ) : (
           <Alert severity="info" sx={{ mb: 2, py: 0.5 }}>
             Vui lòng{" "}
-            <Button size="small" onClick={() => navigate("/login")}>
+            <Button 
+              size="small" 
+              onClick={() => navigate("/login", { state: { from: `/product/${id}` } })}
+            >
               đăng nhập
             </Button>{" "}
             để đánh giá sản phẩm.
           </Alert>
         )}
 
-        {/* Danh sách đánh giá */}
         {commentsLoading ? (
           <Stack spacing={1.5}>
             {[1, 2].map((i) => (

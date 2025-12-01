@@ -168,7 +168,7 @@ export default function Cart() {
               size="large"
               fullWidth
               startIcon={<ShoppingCartCheckout />}
-             onClick={() => navigate('/Checkout')} 
+             onClick={() => navigate('/checkout')} 
               sx={{ py: 1.5, fontWeight: 'bold' }}
             >
               Tiến hành thanh toán

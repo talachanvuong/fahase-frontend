@@ -4,48 +4,6 @@ import { Menu, Close, LocalOffer, TrendingUp, Favorite, CardGiftcard, AcUnit, Ar
 import ProductCard from "../../../components/ProductCard";
 import api from "../../../services/api";
 
-// Component hiệu ứng tuyết rơi
-const SnowEffect = () => (
-  <Box sx={{
-    position: 'fixed',
-    top: 0,
-    left: 0,
-    width: '100%',
-    height: '100%',
-    pointerEvents: 'none',
-    zIndex: 9999,
-    overflow: 'hidden'
-  }}>
-    {[...Array(20)].map((_, i) => (
-      <Box
-        key={i}
-        sx={{
-          position: 'absolute',
-          top: '-10px',
-          left: `${Math.random() * 100}%`,
-          color: 'white',
-          fontSize: `${Math.random() * 10 + 10}px`,
-          opacity: 0.7,
-          animation: `snowfall ${Math.random() * 3 + 2}s linear infinite`,
-          animationDelay: `${Math.random() * 2}s`,
-          '@keyframes snowfall': {
-            '0%': {
-              transform: 'translateY(0) rotate(0deg)',
-              opacity: 0.7
-            },
-            '100%': {
-              transform: `translateY(100vh) rotate(360deg)`,
-              opacity: 0
-            }
-          }
-        }}
-      >
-        ❄️
-      </Box>
-    ))}
-  </Box>
-);
-
 const ProductCardSkeleton = () => {
   const theme = useTheme();
   return (
@@ -94,7 +52,7 @@ const PromoBanner = () => (
       <CardGiftcard sx={{ fontSize: 40 }} />
       <Box>
         <Typography variant="h6" fontWeight="bold">
-          🎄Chào mừng ngày lễ Noel 🎁
+          🎄 Chào mừng ngày lễ Noel 🎁
         </Typography>
         <Typography variant="body2">
           Hãy mua ngay cho bản thân 1 cuốn sách để nhâm nhi trong cái lạnh của lễ giáng sinh Sài Gòn nào ⛄
@@ -105,7 +63,7 @@ const PromoBanner = () => (
 );
 
 
-// Footer Component với theme Noel
+// Footer Component với theme Noel và tuần lộc chạy
 const Footer = () => (
   <Box 
     component="footer" 
@@ -115,6 +73,7 @@ const Footer = () => (
       py: 4, 
       mt: 6,
       position: 'relative',
+      overflow: 'hidden',
       '&::before': {
         content: '"🎄"',
         position: 'absolute',
@@ -125,7 +84,36 @@ const Footer = () => (
       }
     }}
   >
-    <Container maxWidth="lg">
+    {/* CSS Animation cho tuần lộc kéo xe */}
+    <style>
+      {`
+        @keyframes sleighRide {
+          0% {
+            right: 150px;
+          }
+          100% {
+            right: calc(100% + 100px);
+          }
+        }
+        
+        .sleigh-container {
+          position: absolute;
+          bottom: 10px;
+          animation: sleighRide 20s linear infinite;
+          font-size: 50px;
+          z-index: 10;
+          white-space: nowrap;
+          display: inline-block;
+        }
+      `}
+    </style>
+
+    {/* Tuần lộc kéo xe chạy */}
+    <div className="sleigh-container">
+      🦌🛷🎅
+    </div>
+
+    <Container maxWidth="lg" sx={{ position: 'relative', zIndex: 1 }}>
       <Grid container spacing={4}>
         <Grid item xs={12} md={4}>
           <Typography variant="h6" fontWeight="bold" gutterBottom>
@@ -261,8 +249,8 @@ export default function Home() {
       borderRadius: 2,
       minHeight: '300px'
     }}>
-      <Typography variant="h6" gutterBottom>Không tìm thấy sản phẩm</Typography>
-      <Typography color="text.secondary">Vui lòng thử chọn danh mục khác nhé.</Typography>
+      <Typography variant="h6" gutterBottom>🎄 Không tìm thấy sản phẩm</Typography>
+      <Typography color="text.secondary">Vui lòng thử chọn danh mục khác nhé. 🎁</Typography>
     </Box>
   );
 
@@ -336,9 +324,6 @@ export default function Home() {
 
   return (
     <>
-      {/* Hiệu ứng tuyết rơi */}
-      <SnowEffect />
-      
       <Container maxWidth="xl" sx={{ py: 3 }}>
         {/* Banner khuyến mãi */}
         <PromoBanner />

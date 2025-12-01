@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
 import { 
   Card, CardMedia, CardContent, Typography, Button, Box, 
-  CardActionArea, CardActions, useTheme, alpha, Stack, CircularProgress 
+  CardActionArea, CardActions, useTheme, alpha, Stack, CircularProgress
 } from "@mui/material";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import { AddShoppingCart, ShoppingCartCheckout, Download } from "@mui/icons-material";
 import { useCart } from "../hook/useCart";
 import { useAuth } from "../hook/useAuth";
+import { useToast } from "../hook/useToast";
 import api from "../services/api";
 
 export default function ProductCard({ product }) {
@@ -14,6 +15,7 @@ export default function ProductCard({ product }) {
   const navigate = useNavigate();
   const { addToCart } = useCart();
   const { user } = useAuth();
+  const { showToast } = useToast();
 
   const [hasPurchased, setHasPurchased] = useState(false);
   const [checkingPurchase, setCheckingPurchase] = useState(true);
@@ -21,9 +23,12 @@ export default function ProductCard({ product }) {
   const title = product?.title || product?.name || "Sản phẩm";
   const price = product?.price || 0;
   const hasBackendId = Boolean(product?._id);
+  const _placeholderSvg = `<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><rect width='100%' height='100%' fill='%23f0f0f0'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='%23999' font-family='Arial' font-size='20'>No Image</text></svg>`;
+  const placeholderDataUrl = `data:image/svg+xml;utf8,${encodeURIComponent(_placeholderSvg)}`;
+
   const imageUrl = hasBackendId
     ? `/api/blob/thumbnailPublic/${product._id}`
-    : product?.image || "https://via.placeholder.com/300x300?text=No+Image";
+    : (product?.image || placeholderDataUrl);
   const detailHref = hasBackendId ? `/ebook/${product._id}` : "#";
 
   useEffect(() => {
@@ -51,17 +56,39 @@ export default function ProductCard({ product }) {
   }, [user, product._id, hasBackendId]);
 
   // Xử lý thêm giỏ hàng
-  const handleAddToCart = (e) => {
+  const handleAddToCart = async (e) => {
     e.stopPropagation();
     e.preventDefault();
     if (!hasBackendId) return;
 
-    addToCart({
-      _id: product._id,
-      title: title,
-      price: price,
-      thumbnail: imageUrl,
-    });
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+
+    try {
+      const result = await addToCart({
+        _id: product._id,
+        title: title,
+        price: price,
+        thumbnail: imageUrl,
+      });
+
+      console.log("ProductCard - Add to cart result:", result);
+
+      if (result.success) {
+        if (result.alreadyInCart) {
+          showToast("Sản phẩm đã có trong giỏ hàng!", "info");
+        } else {
+          showToast(`Đã thêm "${title}" vào giỏ hàng!`, "success");
+        }
+      } else {
+        showToast(`${result.message || "Không thể thêm vào giỏ hàng"}`, "error");
+      }
+    } catch (error) {
+      console.error("ProductCard - Add to cart error:", error);
+      showToast(" Lỗi khi thêm vào giỏ hàng", "error");
+    }
   };
 
   // Xử lý "Mua ngay"
@@ -70,6 +97,18 @@ export default function ProductCard({ product }) {
     e.preventDefault();
     if (!hasBackendId) return;
 
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+
+    console.log('🛒 ProductCard Buy Now - Product:', product);
+    console.log('  Product ID:', product._id);
+    console.log('  Title:', title);
+    console.log('  Price:', price);
+
+    showToast(`Chuẩn bị thanh toán "${title}"...`, "info");
+    
     navigate("/checkout", {
       state: {
         product: {

@@ -12,7 +12,7 @@ export default function PayPalCheckout({ onSuccess }) {
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: "",
-    severity: "info" // "success" | "error" | "warning" | "info"
+    severity: "info" 
   });
 
   const clientId = import.meta.env.VITE_PAYPAL_CLIENT_ID;
@@ -54,14 +54,20 @@ export default function PayPalCheckout({ onSuccess }) {
               
               const res = await api.post("/order/create");
               
-              if (res.data.status === 200) {
+              // Kiểm tra response data tồn tại
+              if (!res || !res.data) {
+                throw new Error("Không nhận được phản hồi từ server");
+              }
+              
+              if (res.data.status === 200 && res.data.result) {
                 showPopup("Đang chuyển đến PayPal...", "info");
                 return res.data.result;
               }
-              throw new Error("Không tạo được order");
+              
+              throw new Error(res.data.result || "Không tạo được order");
             } catch (err) {
               console.error("CreateOrder Error:", err);
-              const errorMsg = "Không thể tạo đơn hàng PayPal";
+              const errorMsg = err.response?.data?.result || err.message || "Không thể tạo đơn hàng PayPal";
               setMessage(errorMsg);
               setMessageSeverity("error");
               showPopup(errorMsg, "error");
@@ -79,8 +85,13 @@ export default function PayPalCheckout({ onSuccess }) {
               
               const res = await api.post(`/order/capture/${data.orderID}`);
               
+              // Kiểm tra response data tồn tại
+              if (!res || !res.data) {
+                throw new Error("Không nhận được phản hồi từ server");
+              }
+              
               if (res.data.status === 200) {
-                const successMsg = " Thanh toán thành công!";
+                const successMsg = "Thanh toán thành công!";
                 setMessage(successMsg);
                 setMessageSeverity("success");
                 showPopup(successMsg, "success");
@@ -88,14 +99,14 @@ export default function PayPalCheckout({ onSuccess }) {
                 // Chờ 1.5 giây rồi gọi callback onSuccess
                 setTimeout(() => onSuccess?.(), 1500);
               } else {
-                const errorMsg = "" + res.data.result;
+                const errorMsg = " " + (res.data.result || "Thanh toán thất bại");
                 setMessage(errorMsg);
                 setMessageSeverity("error");
                 showPopup(errorMsg, "error");
               }
             } catch (err) {
               console.error("OnApprove Error:", err);
-              const errorMsg = "Lỗi khi xác nhận thanh toán";
+              const errorMsg = err.response?.data?.result || err.message || "Lỗi khi xác nhận thanh toán";
               setMessage(errorMsg);
               setMessageSeverity("error");
               showPopup(errorMsg, "error");
@@ -110,18 +121,20 @@ export default function PayPalCheckout({ onSuccess }) {
               setLoading(true);
               console.log("Payment cancelled:", data);
               
-              // Gọi API cancel
-              if (data.orderID) {
-                await api.post(`/order/cancel/${data.orderID}`);
+              // Gọi API cancel nếu có orderID
+              if (data?.orderID) {
+                await api.post(`/order/cancel/${data.orderID}`).catch(err => {
+                  console.error("Cancel API error:", err);
+                });
               }
               
-              const cancelMsg = "Bạn đã hủy thanh toán";
+              const cancelMsg = " Bạn đã hủy thanh toán";
               setMessage(cancelMsg);
               setMessageSeverity("warning");
               showPopup(cancelMsg, "warning");
             } catch (err) {
               console.error("OnCancel Error:", err);
-              const warnMsg = "Đã hủy thanh toán (có lỗi khi gọi API cancel)";
+              const warnMsg = " Đã hủy thanh toán";
               setMessage(warnMsg);
               setMessageSeverity("warning");
               showPopup(warnMsg, "warning");
@@ -138,7 +151,9 @@ export default function PayPalCheckout({ onSuccess }) {
               
               // Nếu có orderID trong error data, gọi API cancel
               if (err?.orderID) {
-                await api.post(`/order/cancel/${err.orderID}`);
+                await api.post(`/order/cancel/${err.orderID}`).catch(cancelErr => {
+                  console.error("Cancel API error:", cancelErr);
+                });
               }
               
               const errorMsg = "Có lỗi xảy ra với PayPal";
@@ -146,8 +161,8 @@ export default function PayPalCheckout({ onSuccess }) {
               setMessageSeverity("error");
               showPopup(errorMsg, "error");
             } catch (cancelErr) {
-              console.error("Error calling cancel API:", cancelErr);
-              const errMsg = "Lỗi PayPal (không thể gọi API cancel)";
+              console.error("Error in onError handler:", cancelErr);
+              const errMsg = "Lỗi PayPal";
               setMessage(errMsg);
               setMessageSeverity("error");
               showPopup(errMsg, "error");
@@ -162,6 +177,7 @@ export default function PayPalCheckout({ onSuccess }) {
           <Alert 
             severity={messageSeverity}
             sx={{ mt: 2 }}
+            onClose={() => setMessage("")}
           >
             {message}
           </Alert>
