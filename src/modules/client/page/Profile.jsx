@@ -155,14 +155,13 @@ const OrdersTab = () => {
     setOrderDetail(null);
   };
 
+  // Chỉ có 2 trạng thái: Thành công hoặc Thất bại
   const getStatusColor = (state) => {
-    const statusMap = {
-      "Thành công": "success",
-      "Thất bại": "error",
-      "Đang xử lý": "info",
-      "Chờ xử lý": "warning"
-    };
-    return statusMap[state] || "default";
+    return state === "Thành công" ? "success" : "error";
+  };
+
+  const getStatusLabel = (state) => {
+    return state === "Thành công" ? "Thành công" : "Thất bại";
   };
 
   if (loading) {
@@ -225,7 +224,7 @@ const OrdersTab = () => {
                 </Typography>
               </Box>
               <Chip 
-                label={orderDetail.state} 
+                label={getStatusLabel(orderDetail.state)} 
                 color={getStatusColor(orderDetail.state)}
                 size="large"
               />
@@ -351,7 +350,7 @@ const OrdersTab = () => {
                 </Typography>
               </Box>
               <Chip 
-                label={order.state} 
+                label={getStatusLabel(order.state)} 
                 color={getStatusColor(order.state)}
                 size="medium"
               />
