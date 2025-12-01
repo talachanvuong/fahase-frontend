@@ -5,6 +5,7 @@ import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
+import { ToastProvider } from './context/ToastContext';
 import { useAuth } from './hook/useAuth';
 
 // Client layout & pages
@@ -83,7 +84,9 @@ export default function App() {
       <BrowserRouter>
         <AuthProvider>
           <CartProvider>
-            <AppRoutes />
+            <ToastProvider>
+              <AppRoutes />
+            </ToastProvider>
           </CartProvider>
         </AuthProvider>
       </BrowserRouter>
